@@ -115,7 +115,7 @@ builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new OpenApiInfo
     {
-        Title = "EventFlow API — XYZ Events Pvt Ltd",
+        Title = "EventFlow API",
         Version = "v1"
     });
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme

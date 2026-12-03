@@ -92,7 +92,7 @@ export default function EventDetailsPage() {
             </tr>
             <tr>
               <th>Organiser</th>
-              <td>{ev.organiserName || 'XYZ Events Team'}</td>
+              <td>{ev.organiserName || 'EventFlow Team'}</td>
             </tr>
             <tr>
               <th>Capacity</th>

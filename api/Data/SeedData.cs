@@ -46,7 +46,7 @@ public static class SeedData
 
         var adminEmail = configuration["Seed:SuperAdminEmail"] ?? "admin@xyzevents.com";
         var adminPassword = configuration["Seed:SuperAdminPassword"] ?? "Admin@12345!";
-        var adminName = configuration["Seed:SuperAdminName"] ?? "XYZ Events Super Admin";
+        var adminName = configuration["Seed:SuperAdminName"] ?? "EventFlow Super Admin";
 
         var adminUser = await EnsureUserAsync(userManager, adminEmail, adminPassword, adminName, UserRole.SuperAdmin);
 
@@ -76,7 +76,7 @@ public static class SeedData
             {
                 new()
                 {
-                    Title = "XYZ Annual Cloud & .NET Summit 2026",
+                    Title = "Annual Cloud & .NET Summit 2026",
                     Description = "Full-day technical conference covering ASP.NET Core, Azure App Service, and CI/CD best practices.",
                     Category = "Technical Conference",
                     Date = now.AddDays(14),
@@ -100,7 +100,7 @@ public static class SeedData
                 },
                 new()
                 {
-                    Title = "XYZ Innovation Hackathon",
+                    Title = "Innovation Hackathon",
                     Description = "24-hour internal product engineering hackathon for cross-functional teams.",
                     Category = "Hackathon",
                     Date = now.AddDays(21),

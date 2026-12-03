@@ -56,7 +56,7 @@ export default function BrowseEventsPage() {
     <section className="panel">
       <h1 className="page-title">Published Events</h1>
       <p className="page-subtitle">
-        Upcoming conferences, training programmes, workshops, webinars, and hackathons at XYZ Events Pvt Ltd.
+        Upcoming conferences, training programmes, workshops, webinars, and hackathons.
       </p>
 
       <form className="filter-bar" onSubmit={handleFilter}>

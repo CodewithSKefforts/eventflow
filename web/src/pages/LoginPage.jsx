@@ -30,7 +30,7 @@ export default function LoginPage() {
   return (
     <section className="panel">
       <h1 className="page-title">Login to EventFlow</h1>
-      <p className="page-subtitle">Sign in with your XYZ Events Pvt Ltd account credentials.</p>
+      <p className="page-subtitle">Sign in with your EventFlow account credentials.</p>
 
       {error && <div className="alert alert-error">{error}</div>}
 
@@ -43,7 +43,7 @@ export default function LoginPage() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="name@xyzevents.com"
+            placeholder="name@example.com"
           />
         </div>
 

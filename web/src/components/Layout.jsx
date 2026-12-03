@@ -19,7 +19,6 @@ export default function Layout({ children }) {
         <div className="header-inner">
           <div className="brand">
             <NavLink to="/">EventFlow</NavLink>
-            <small>XYZ Events Pvt Ltd</small>
           </div>
 
           <nav className="nav-links" aria-label="Main navigation">
@@ -69,7 +68,7 @@ export default function Layout({ children }) {
       <main className="container">{children}</main>
 
       <footer className="site-footer">
-        EventFlow Event Management System — XYZ Events Pvt Ltd
+        EventFlow Event Management System
       </footer>
     </div>
   );

@@ -33,7 +33,6 @@ public class HealthController : ApiControllerBase
         {
             status = "Healthy",
             service = "EventFlow API",
-            organisation = "XYZ Events Pvt Ltd",
             timestamp = DateTime.UtcNow
         });
     }
