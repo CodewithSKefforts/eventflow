@@ -40,7 +40,7 @@ jobs:
 
       - name: Publish ASP.NET Core Web API with Frontend Assets
         run: |
-          dotnet publish api/EventFlow.Api.csproj --configuration Release --output ./publish
+          dotnet publish api/EventFlow.Api.csproj --configuration Release --runtime linux-x64 --self-contained true --output ./publish
           mkdir -p ./publish/wwwroot
           cp -r web/dist/* ./publish/wwwroot/
 
