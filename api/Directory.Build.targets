@@ -1,0 +1,6 @@
+<Project>
+  <!-- Disable VS Code C# Dev Kit's .NET 10 design-time ProjectData task during CLI builds on .NET 8 SDK. -->
+  <PropertyGroup>
+    <EnableProjectDataOnBuild>false</EnableProjectDataOnBuild>
+  </PropertyGroup>
+</Project>
