@@ -3,6 +3,7 @@ using EventFlow.Api.Data;
 using EventFlow.Api.Models;
 using EventFlow.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -12,6 +13,25 @@ var builder = WebApplication.CreateBuilder(args);
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? "Data Source=eventflow.db";
+
+// On Azure App Service, store SQLite under persistent storage (/home/data or %HOME%\data)
+// unless an explicit ConnectionStrings:DefaultConnection override was configured.
+if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("WEBSITE_SITE_NAME")) &&
+    connectionString.Equals("Data Source=eventflow.db", StringComparison.OrdinalIgnoreCase))
+{
+    var homeDir = Environment.GetEnvironmentVariable("HOME");
+    var persistentDir = !string.IsNullOrWhiteSpace(homeDir)
+        ? Path.Combine(homeDir, "data")
+        : "/home/data";
+    connectionString = $"Data Source={Path.Combine(persistentDir, "eventflow.db")}";
+}
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(connectionString));
@@ -126,6 +146,8 @@ builder.Services.AddSwaggerGen(options =>
 var app = builder.Build();
 
 await SeedData.InitializeAsync(app.Services, app.Configuration);
+
+app.UseForwardedHeaders();
 
 if (app.Environment.IsDevelopment())
 {

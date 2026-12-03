@@ -1,53 +1,71 @@
-# Azure Deployment Guide — EventFlow
+# Azure Deployment Guide — EventFlow (Free F1 + GitHub Actions)
 
-This guide documents deploying **EventFlow** (ASP.NET Core Web API + React Vite frontend + SQLite) to **Azure App Service (Free F1)** using **GitHub Actions**.
+This guide explains how to deploy **EventFlow** (ASP.NET Core 8 Web API + React Vite SPA + SQLite) to **Microsoft Azure App Service (Free F1)** using **GitHub Actions**, satisfying the Capstone Azure deployment and CI/CD requirements.
 
 ## 1. Hosting Architecture
 
-- **Target Service**: Azure App Service (Linux or Windows, Free F1 tier).
-- **Combined Single-App Hosting**: During CI/CD deployment, the React production build (`web/dist`) is copied into the published ASP.NET Core `wwwroot/` folder so one App Service hosts both the API (`/api/*`, `/health`) and the React SPA (`/*` fallback to `index.html`).
-- **Database Persistence (SQLite on Azure App Service)**:
-  - On Azure App Service Linux, `/home` is backed by persistent Azure Storage across app restarts. Configure `ConnectionStrings__DefaultConnection="Data Source=/home/data/eventflow.db"`.
-  - On Azure App Service Windows, `D:\home\data\eventflow.db` (`%HOME%\data\eventflow.db`) provides persistent storage across restarts.
-  - Note: Free F1 supports single-instance hosting; SQLite is suitable for single-instance capstone scale. If scaling out to multiple instances in the future, migrate to Azure SQL Database.
+- **Target Service**: Azure App Service (**Free F1** pricing tier), **.NET 8 (LTS)** on **Linux** (recommended) or Windows.
+- **Single-App Deployment**: `.github/workflows/deploy.yml` builds `web/dist` and copies it into `publish/wwwroot/` so one App Service hosts both:
+  - Backend REST API (`/api/*` and `/health`)
+  - Frontend React SPA (`/*`)
+- **Persistent SQLite Storage**:
+  - When deployed to Azure App Service (`WEBSITE_SITE_NAME` present), `Program.cs` automatically stores `eventflow.db` in persistent App Service storage (`/home/data/eventflow.db` on Linux, `%HOME%\data\eventflow.db` on Windows) unless overridden by `ConnectionStrings__DefaultConnection`.
+  - `/home/data/` persists across app restarts and redeployments on single-instance Free F1 plans.
 
-## 2. Azure Resource Setup (One-Time)
+## 2. Step-by-Step Azure Portal Setup
 
-1. Sign in to the Azure Portal under your personal student/free account.
-2. Create a Resource Group (e.g., `rg-eventflow-capstone`).
-3. Create an **App Service** (`app-eventflow-api-<unique>`) on **Free F1** plan with **.NET 8 (LTS)** runtime.
-4. Enable **HTTPS Only** under **Settings → Configuration / TLS/SSL**.
-5. Configure **Environment Variables / App Settings** in Azure App Service:
-   - `ASPNETCORE_ENVIRONMENT`: `Production`
-   - `ConnectionStrings__DefaultConnection`: `Data Source=/home/data/eventflow.db` (Linux) or `Data Source=D:\home\data\eventflow.db` (Windows)
-   - `Jwt__Key`: `<strong-random-secret-at-least-32-chars>`
-   - `Jwt__Issuer`: `EventFlow`
-   - `Jwt__Audience`: `EventFlowUsers`
-   - `Cors__AllowedOrigins__0`: `https://<your-app-name>.azurewebsites.net`
-   - `Seed__SuperAdminEmail`: `admin@xyzevents.com`
-   - `Seed__SuperAdminPassword`: `<strong-admin-password>`
-   - `Auth__ExposeResetTokenInResponse`: `false` (or `true` only if demonstrating password reset without SMTP)
-6. Download the **Publish Profile** from the App Service Overview page.
+1. Sign in to [https://portal.azure.com](https://portal.azure.com) with your personal Azure account.
+2. Click **Create a resource** → **Web App**:
+   - **Resource Group**: Create new, e.g. `rg-eventflow-capstone`
+   - **Name**: Unique app name, e.g. `eventflow-xyzevents-<yourname>`
+   - **Publish**: `Code`
+   - **Runtime stack**: `.NET 8 (LTS)`
+   - **Operating System**: `Linux`
+   - **Pricing Plan**: Click **Explore pricing plans** → select **Free F1**
+   - Click **Review + create** → **Create**.
+3. Open your created Web App → **Settings** → **Configuration** → verify **HTTPS Only** is **On** (under TLS/SSL or General settings).
+4. Open **Settings** → **Environment variables** → **App settings** → **+ Add** each variable below, then click **Apply**:
 
-## 3. GitHub Repository Secrets
+   | Name | Value | Notes |
+   | --- | --- | --- |
+   | `ASPNETCORE_ENVIRONMENT` | `Production` | Enables production security & HSTS |
+   | `Jwt__Key` | `<your-random-secret-32-plus-chars>` | Strong JWT signing key (never commit to Git) |
+   | `Jwt__Issuer` | `EventFlow` | Token issuer |
+   | `Jwt__Audience` | `EventFlowUsers` | Token audience |
+   | `Cors__AllowedOrigins__0` | `https://<your-app-name>.azurewebsites.net` | Your exact App Service URL |
+   | `Seed__SuperAdminEmail` | `admin@xyzevents.com` | Initial Super Admin email |
+   | `Seed__SuperAdminPassword` | `<strong-admin-password>` | Initial Super Admin password |
+   | `Auth__ExposeResetTokenInResponse` | `true` | Optional: set `true` to demo password reset without SMTP, or `false` to hide tokens |
 
-In your GitHub repository → **Settings → Secrets and variables → Actions**, add:
+   *(Note: Use double underscores `__` in Azure Linux App Service settings instead of colons `:`.)*
 
-- `AZURE_WEBAPP_NAME`: Your Azure App Service name (e.g., `app-eventflow-api-demo`)
-- `AZURE_WEBAPP_PUBLISH_PROFILE`: Full XML contents of the downloaded `.PublishSettings` file
+5. On the Web App **Overview** page, click **Get publish profile** (or **Manage publish profile** → **Download publish profile**) to download the `.PublishSettings` XML file. (If Basic Auth is disabled, enable **SCM Basic Auth Publishing Credentials** under **Settings → Configuration → General settings** first.)
 
-## 4. Automated Deployment via GitHub Actions
+## 3. Configure GitHub Repository & Secrets
 
-Merging or pushing to `main` triggers `.github/workflows/deploy.yml`, which:
+1. Create a repository under your personal GitHub account (e.g., `eventflow-capstone`).
+2. Push your local `main` and `develop` branches:
+   ```powershell
+   git remote add origin https://github.com/<your-username>/eventflow-capstone.git
+   git push -u origin main
+   git push -u origin develop
+   ```
+3. In GitHub → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**, add:
+   - `AZURE_WEBAPP_NAME`: Your exact Azure Web App name (e.g. `eventflow-xyzevents-saurabh`)
+   - `AZURE_WEBAPP_PUBLISH_PROFILE`: Paste the entire XML content of the downloaded `.PublishSettings` file.
 
-1. Restores, builds (Release), and runs all backend xUnit tests.
-2. Builds the React Vite app (`web/dist`).
-3. Publishes the ASP.NET Core Web API and copies `web/dist` into `publish/wwwroot`.
-4. Deploys the package to Azure App Service using `azure/webapps-deploy@v3`.
+## 4. Trigger Automated Deployment
 
-## 5. Post-Deployment Verification Checklist
+- Push or merge a commit to `main` (or open **Actions** → **Deploy to Azure App Service** → **Run workflow**).
+- The workflow restores, builds (Release), runs all xUnit tests, builds the React bundle, packages `publish/`, and deploys to Azure App Service.
 
-1. Open `https://<your-app-name>.azurewebsites.net/health` and confirm HTTP `200 OK` (`{"status":"Healthy"}`).
-2. Open `https://<your-app-name>.azurewebsites.net/` and confirm the EventFlow React UI loads cleanly.
-3. Log in with the configured Super Admin account and verify `Admin Users` and `Dashboard` work.
-4. Register a Participant account, browse a Published event, book a seat, verify notifications, and capture screenshots for submission in `docs/screenshots/`.
+## 5. Verify Live Deployment & Capture Assessment Screenshots
+
+1. Open `https://<your-app-name>.azurewebsites.net/health` → confirm HTTP `200 OK` (`{"status":"Healthy","service":"EventFlow API","organisation":"XYZ Events Pvt Ltd",...}`).
+2. Open `https://<your-app-name>.azurewebsites.net/` → confirm EventFlow loads and demo/seeded events appear.
+3. Save screenshots in `docs/screenshots/` for your assessment submission:
+   - Azure App Service Overview (showing Running status & URL)
+   - Azure Environment Variables (with `Jwt__Key` values masked)
+   - GitHub Actions green `CI — Build and Test` & `Deploy to Azure App Service` workflow runs
+   - Browser showing `/health` returning `Healthy`
+   - Browser showing live EventFlow pages (Browse Events, Booking, Dashboard)
