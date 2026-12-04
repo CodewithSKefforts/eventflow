@@ -1,6 +1,6 @@
-# EventFlow — XYZ Events Pvt Ltd
+# EventFlow
 
-**EventFlow** is a full-stack Event Management System built as an individual .NET Full Stack Capstone project for **XYZ Events Pvt Ltd** to replace manual Excel sheets, emails, and Microsoft Teams event coordination with a centralized, role-based web application.
+**EventFlow** is a full-stack Event Management System built as an individual .NET Full Stack Capstone project to replace manual Excel sheets, emails, and Microsoft Teams event coordination with a centralized, role-based web application.
 
 ## Key Features
 
